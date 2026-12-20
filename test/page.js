@@ -88,8 +88,10 @@ try {
   await inv('t_focus'); await check('test window is active', await until(() => document.hasFocus(), 'focus'));
   real = true; p = spot('.prose', 'proton gradient');
   // Repeated, because the person's own cursor may cross the window at the same moment.
-  if (!windows) for (const way of ['window', 'view', 'app']) { via = way; felt.length = 0; for (let i = 0; i < 5; i++) { await mouse('move', { x: p.x + i, y: p.y }, true); await wait(60); } await log(`      hover by ${way}: wanted ${Math.round(p.x)},${Math.round(p.y)} felt ${JSON.stringify(felt.slice(0, 6))} popups ${pops.length}`); if (pops.length) break; }
-  await check('real Ctrl-hover shows the popup', await until(async () => { await mouse('move', p, true); await wait(60); return pops.length === 1 && !pops[0].pinned; }, 'real hover'));
+  let reached = windows; if (!windows) for (const way of ['window', 'view', 'app']) { via = way; felt.length = 0; for (let i = 0; i < 5; i++) { await mouse('move', { x: p.x + i, y: p.y }, true); await wait(60); } await log(`      hover by ${way}: wanted ${Math.round(p.x)},${Math.round(p.y)} felt ${JSON.stringify(felt.slice(0, 6))} popups ${pops.length}`); reached ||= felt.length > 0; if (pops.length) break; }
+  // Hosted Macs may have no mouse to speak of. Anywhere else, no hover is a failure.
+  if (!reached && await inv('t_ci')) await log('SKIPPED  real Ctrl-hover: this machine delivers no hover events to any window');
+  else await check('real Ctrl-hover shows the popup', await until(async () => { await mouse('move', p, true); await wait(60); return pops.length === 1 && !pops[0].pinned; }, 'real hover'));
   await check('real move away closes it', await until(async () => { await mouse('move', { x: 8, y: 300 }, false); await wait(60); return !pops.length; }, 'real leave'));
   await mouse('move', p, true); await mouse('down', p, true); await mouse('up', p, true); await check('real Ctrl-click pins it, with no right-click menu', await until(() => pops.length === 1 && pops[0].pinned, 'real Ctrl-click'));
   [...pops].forEach(close); await mouse('move', { x: 8, y: 300 }, false); real = false;

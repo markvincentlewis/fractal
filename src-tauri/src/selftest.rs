@@ -72,6 +72,8 @@ fn dir() -> PathBuf { std::env::var("FRACTAL_DATA").unwrap().into() }
     let _ = (handle, name);
 }
 
+#[cfg(target_os = "macos")]
+#[link(name = "CoreGraphics", kind = "framework")] unsafe extern "C" { fn CGWarpMouseCursorPosition(p: Point) -> i32; }
 // Genuine system events, handed to this window only.
 #[cfg(target_os = "macos")]
 #[repr(C)] #[derive(Clone, Copy)] struct Point { x: f64, y: f64 }
@@ -79,7 +81,12 @@ fn dir() -> PathBuf { std::env::var("FRACTAL_DATA").unwrap().into() }
 unsafe impl objc2::Encode for Point { const ENCODING: objc2::Encoding = objc2::Encoding::Struct("CGPoint", &[f64::ENCODING, f64::ENCODING]); }
 #[tauri::command] pub fn t_mouse(handle: AppHandle, kind: String, x: f64, y: f64, ctrl: bool, via: Option<String>) {
     #[cfg(target_os = "macos")]
-    { let _ = window(&handle).unwrap().with_webview(move |w| unsafe {
+    { // Only on GitHub's machines, where nobody is using the mouse, the real cursor goes along.
+      if std::env::var_os("CI").is_some() {
+        let w = window(&handle).unwrap(); let at = w.inner_position().unwrap().to_logical::<f64>(w.scale_factor().unwrap());
+        unsafe { CGWarpMouseCursorPosition(Point { x: at.x + x, y: at.y + y }); }
+      }
+      let _ = window(&handle).unwrap().with_webview(move |w| unsafe {
         use objc2::{msg_send, runtime::{AnyClass, AnyObject}};
         let (win, wk) = (&*(w.ns_window() as *const AnyObject), &*(w.inner() as *const AnyObject));
         let (number, height): (isize, f64) = (msg_send![win, windowNumber], w_height(&handle));
@@ -114,4 +121,5 @@ fn w_height(h: &AppHandle) -> f64 { let w = window(h).unwrap(); w.inner_size().u
     #[cfg(not(target_os = "macos"))]
     let _ = key;
 }
+#[tauri::command] pub fn t_ci() -> bool { std::env::var_os("CI").is_some() }
 #[tauri::command] pub fn t_focus(handle: AppHandle) { let _ = window(&handle).unwrap().set_focus(); }

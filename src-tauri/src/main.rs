@@ -336,7 +336,7 @@ fn main() {
     let builder = builder.invoke_handler(tauri::generate_handler![model, settings, save_settings, forget_key, models, ask, stop, open, open_path, choose_save, write, opened, confirm, dirty, quit, ready]);
     #[cfg(feature = "selftest")]
     let builder = builder.invoke_handler(tauri::generate_handler![model, settings, save_settings, forget_key, models, ask, stop, open, open_path, choose_save, write, opened, confirm, dirty, quit, ready,
-        selftest::t_log, selftest::t_end, selftest::t_http, selftest::t_state, selftest::t_command, selftest::t_answer, selftest::t_shot, selftest::t_terminate, selftest::t_size, selftest::t_read, selftest::t_write, selftest::t_mouse, selftest::t_focus, selftest::t_key]);
+        selftest::t_log, selftest::t_end, selftest::t_http, selftest::t_state, selftest::t_command, selftest::t_answer, selftest::t_shot, selftest::t_terminate, selftest::t_size, selftest::t_read, selftest::t_write, selftest::t_mouse, selftest::t_ci, selftest::t_focus, selftest::t_key]);
     builder
         .setup(|app| {
             let h = app.handle();
