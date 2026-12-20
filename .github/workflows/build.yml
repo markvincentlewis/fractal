@@ -23,6 +23,9 @@ jobs:
           - { name: Mac (Intel), os: macos-15-intel, file: Fractal-Mac-Intel.dmg }
     steps:
       - uses: actions/checkout@v7
+      - name: Check that the Claude page matches the app
+        if: runner.os == 'macOS'
+        run: ruby claude/build.rb && git diff --exit-code claude/fractal.html
       - name: Build the test version
         run: cargo build --locked --manifest-path src-tauri/Cargo.toml --profile selftest --features selftest,tauri/custom-protocol
       - name: Test every feature

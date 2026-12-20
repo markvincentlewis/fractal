@@ -81,12 +81,14 @@ try {
 
   // The same again with genuine system events, as a hand on the mouse would make them.
   const windows = /Windows/.test(navigator.userAgent);
-  const mouse = (kind, p, ctrl) => windows ? inv('t_http', { path: `/mouse/${kind}/${Math.round(p.x)}/${Math.round(p.y)}/${ctrl ? 1 : 0}` }) : inv('t_mouse', { kind, x: p.x, y: p.y, ctrl: !!ctrl });
+  let via = null; const felt = []; addEventListener('mousemove', e => { if (e.isTrusted && real) felt.push([e.clientX, e.clientY, e.ctrlKey, e.target.className || e.target.tagName]); }, true);
+  const mouse = (kind, p, ctrl) => windows ? inv('t_http', { path: `/mouse/${kind}/${Math.round(p.x)}/${Math.round(p.y)}/${ctrl ? 1 : 0}` }) : inv('t_mouse', { kind, x: p.x, y: p.y, ctrl: !!ctrl, via });
   // A Mac gives hovers and first clicks only to the active window, so be that for a moment.
   await log('      window active before: ' + document.hasFocus());
   await inv('t_focus'); await check('test window is active', await until(() => document.hasFocus(), 'focus'));
   real = true; p = spot('.prose', 'proton gradient');
   // Repeated, because the person's own cursor may cross the window at the same moment.
+  if (!windows) for (const way of ['window', 'view', 'app']) { via = way; felt.length = 0; for (let i = 0; i < 5; i++) { await mouse('move', { x: p.x + i, y: p.y }, true); await wait(60); } await log(`      hover by ${way}: wanted ${Math.round(p.x)},${Math.round(p.y)} felt ${JSON.stringify(felt.slice(0, 6))} popups ${pops.length}`); if (pops.length) break; }
   await check('real Ctrl-hover shows the popup', await until(async () => { await mouse('move', p, true); await wait(60); return pops.length === 1 && !pops[0].pinned; }, 'real hover'));
   await check('real move away closes it', await until(async () => { await mouse('move', { x: 8, y: 300 }, false); await wait(60); return !pops.length; }, 'real leave'));
   await mouse('move', p, true); await mouse('down', p, true); await mouse('up', p, true); await check('real Ctrl-click pins it, with no right-click menu', await until(() => pops.length === 1 && pops[0].pinned, 'real Ctrl-click'));
@@ -124,6 +126,12 @@ try {
   await cmd('open', dir + '/old-app.fractal'); await until(() => papers.length === 3 && !busy && named, 'a session saved by the first Fractal opens');
   await check('old session has its definitions', papers.every(p => p.terms.size), sum());
 
+  { // A session saved by the Claude page opens here too, and is not written over.
+    const same = sum(), json = packJson({ active: 0, inside: [], tabs: await Promise.all(papers.map(collect)) });
+    await inv('t_write', { name: 'From Claude.fractal.json', bytes: [...new TextEncoder().encode(json)] });
+    await cmd('open', dir + '/From Claude.fractal.json'); await until(() => papers.length === 3 && !busy && !nested.size, 'session from the Claude page'); await wait(100);
+    await check('session from the Claude page opens whole', JSON.parse(sum()).p + '' === JSON.parse(same).p + '' && (await state()).title === 'Fractal', [same, sum()]);
+  }
   await mode('limit'); await activate(newText('Fresh text about the proton gradient.')); $('run').click(); await until(() => !paper.job && /usage limit/.test($('status').textContent), 'limit message');
   await mode('ok'); $('run').click(); await until(() => paper.done.size === 1, 'continue after a limit');
   await inv('t_size', { w: 560, h: 600 }); await until(() => innerWidth < 600, 'narrow window'); await check('no sideways scroll when narrow', document.documentElement.scrollWidth <= innerWidth); await shot('7-narrow');

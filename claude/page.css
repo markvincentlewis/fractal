@@ -1,0 +1,11 @@
+
+/* Only on the Claude page */
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+claude-header{padding:0 10px}
+#tabs{flex:0 1 auto}
+#menu{position:fixed;inset:auto;margin:0;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--raise);color:var(--ink);box-shadow:0 8px 26px #00000030;font-size:13px}
+#menu button{display:block;width:100%;text-align:left;height:32px}
+#ask div{justify-content:flex-end}#ask p{margin:0 0 14px;color:inherit;font-size:14px;min-height:0}
+#ask button[value=save]{background:var(--ink);color:light-dark(#fff,#1b1b1a)}
+@media(max-width:560px){#where{display:none}.sheet{padding:24px 20px}}
+@media(pointer:coarse){button{min-height:40px}.pop button{min-height:0}.tab .shut{opacity:.7}}

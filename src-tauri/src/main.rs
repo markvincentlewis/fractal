@@ -154,13 +154,14 @@ fn title(path: &Path) -> String { path.file_stem().unwrap_or_default().to_string
 
 #[tauri::command]
 async fn open(handle: AppHandle) -> Vec<PathBuf> {
-    let mut d = rfd::AsyncFileDialog::new().add_filter("PDFs and sessions", &["pdf", "fractal"]);
+    let mut d = rfd::AsyncFileDialog::new().add_filter("PDFs and sessions", &["pdf", "fractal", "json"]);
     if let Some(w) = window(&handle) { d = d.set_parent(&w); }
     d.pick_files().await.unwrap_or_default().iter().map(|f| f.path().to_path_buf()).collect()
 }
 #[tauri::command(async)]
 fn open_path(path: PathBuf) -> Result<Response, Fail> {
-    if !is(&path, "pdf") && !is(&path, "fractal") { return fail("wrong_kind", ""); }
+    let from_page = path.to_string_lossy().to_lowercase().ends_with(".fractal.json");
+    if !is(&path, "pdf") && !is(&path, "fractal") && !from_page { return fail("wrong_kind", ""); }
     match fs::read(&path) { Ok(b) => Ok(Response::new(b)), Err(e) => fail("unreadable", e.to_string()) }
 }
 #[tauri::command]

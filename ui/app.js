@@ -114,6 +114,8 @@ const ERR = {
 };
 const errText = e => (ERR[e && e.code] || 'The model did not finish. Try again.') + (e && e.detail ? ' It said: ' + e.detail : '');
 
+Object.assign(ERR, fractal.messages);
+
 let info = { ready: false, model: '', where: '' };       // the model in use
 async function refreshModel() {
   info = await fractal.model();
@@ -358,7 +360,7 @@ async function activate(p) {
 function closePaper(p) {
   const i = papers.indexOf(p);
   if (i < 0) return;
-  if (!empty(p) && !p.closed) { if (named || p.terms.size || p.text) changed(); bin(p); }
+  if (!empty(p) && !p.closed) { if (named || p.terms.size || p.text) changed(); binning = bin(p); }
   p.closed = true;
   if (p.job) p.job.abort();
   pops.filter(x => x.home === p).forEach(close);
@@ -883,20 +885,20 @@ addEventListener('pointerdown', e => {
 
 async function take(files) {
   const paths = [], pdfs = [];
-  for (const f of files) (/\.fractal$/i.test(f.name) ? paths : pdfs).push(f);
+  for (const f of files) (isSession(f.name) ? paths : pdfs).push(f);
   if (paths.length) { await openPaths([fractal.pathOf(paths[0])]); if (!pdfs.length) return; }
   for (const [i, f] of pdfs.entries()) await openPaper(new Uint8Array(await f.arrayBuffer()), f.name.replace(/\.pdf$/i, ''), { front: !i });
 }
 async function openPaths(paths) {
   if (busy) { say('Still opening. Try again in a moment.'); return; }
-  const first = paths.find(p => /\.fractal$/i.test(p));
+  const first = paths.find(isSession);
   if (first) {
     if (!await guard()) return;
     const r = await fractal.openPath(first);
     if (r.error) { say(r.name + ' ' + FILE_ERR[r.error.code]); return; }
     await openSession(r.session, r.path);
   }
-  for (const [i, path] of paths.filter(p => !/\.fractal$/i.test(p)).entries()) {
+  for (const [i, path] of paths.filter(p => !isSession(p)).entries()) {
     const r = await fractal.openPath(path);
     if (r.error) say(r.name + ' ' + FILE_ERR[r.error.code]); else await openPaper(r.pdf, r.name, { front: !i });
   }
@@ -974,7 +976,7 @@ async function save(as) {
   }, !!as);
   if (r.canceled) return false;
   if (r.error) { say('The session could not be saved. ' + r.error.detail); return false; }
-  named = true; settle(at); say('Saved as ' + r.path.split(/[\\\/]/).pop().replace(/\.fractal$/, '') + '.');
+  named = true; settle(at); say('Saved as ' + r.path.split(/[\\\/]/).pop().replace(/\.fractal(\.json)?$/, '') + '.');
   return true;
 }
 // Before anything that would lose unsaved work.
@@ -1010,13 +1012,14 @@ async function openSession(session, path) {
 }
 
 // The last few closed tabs, so a slip does not cost a pasted text and its definitions.
-let binned = [];
+let binned = [], binning;
 async function bin(p) {
   if (busy) { if (p.doc) p.doc.destroy(); return; }
   try { const tab = await collect(p); binned.push(tab); binned = binned.slice(-5); } catch { /* nothing to keep */ }
   if (p.doc) p.doc.destroy();
 }
 async function unbin() {
+  await binning;
   const tab = binned.pop();
   if (!tab) return;
   await reopen(tab, true); changed();
@@ -1085,7 +1088,7 @@ fractal.onCommand((name, value) => { if (!$('set').open || name === 'quit') COMM
 (async () => {
   await refreshModel();
   activate(newText());
-  if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
+  if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = fractal.pdfWorker || 'pdf.worker.min.js';
   else note(paper, 'The PDF reader could not start. Text tabs still work.');
   const first = await fractal.ready();
   if (first.length) openPaths(first);
