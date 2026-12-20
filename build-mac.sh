@@ -6,7 +6,7 @@ cd "$(dirname "$0")"; export MACOSX_DEPLOYMENT_TARGET=14.5
 A=Fractal.app; C=$A/Contents; P=$C/Info.plist
 rm -rf $A; mkdir -p $C/MacOS $C/Resources
 cp "${CARGO_TARGET_DIR:-src-tauri/target}/release/fractal" $C/MacOS/Fractal
-cp src-tauri/icons/icon.icns $C/Resources/icon.icns
+cp src-tauri/icons/icon.icns $C/Resources/icon.icns; cp THIRD-PARTY.txt $C/Resources/
 V=$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml | head -1)
 cat > $P <<X
 <?xml version="1.0" encoding="UTF-8"?>

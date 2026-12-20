@@ -15,7 +15,7 @@ const log = t => inv('t_log', { text: t }), wait = ms => new Promise(r => setTim
 const check = (name, ok, extra = '') => { n_++; if (!ok) bad++; return log((ok ? 'ok    ' : 'FAIL  ') + name + (ok ? '' : '  ' + JSON.stringify(extra))); };
 const until = async (f, what) => { const end = Date.now() + 10000; do { try { if (await f()) return true; } catch { /* not yet */ } await wait(25); } while (Date.now() < end); await check('waiting for ' + (what || f), false, [$('status').textContent, errors]); return false; };
 const state = () => inv('t_state'), mode = m => inv('t_http', { path: '/mode/' + m }), last = async () => JSON.parse(await inv('t_http', { path: '/last' }));
-const cmd = (name, value = null) => inv('t_command', { name, value }), shot = async name => { await wait(150); await inv('t_shot', { name }); }, answer = (kind, value) => inv('t_answer', { kind, value });
+const cmd = (name, value = null) => inv('t_command', { name, value }), shot = async name => { await wait(150); await (/Windows/.test(navigator.userAgent) ? inv('t_http', { path: '/shot/' + name }) : inv('t_shot', { name })); }, answer = (kind, value) => inv('t_answer', { kind, value });
 const spot = (root, word, n = 0) => { const o = [...surfaces.values()].filter(s => s.root.closest(root)).flatMap(s => s.occ).filter(o => o.t.toLowerCase() === word.toLowerCase())[n]; const r = o.range.getClientRects()[0]; return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
 const fire = (type, p, ctrl, C = MouseEvent) => (document.elementFromPoint(p.x, p.y) || document.body).dispatchEvent(new C(type, { clientX: p.x, clientY: p.y, ctrlKey: !!ctrl, bubbles: true, cancelable: true, composed: true, pointerId: 1 }));
 const move = (p, ctrl) => fire('mousemove', p, ctrl), press = (p, ctrl) => { fire('pointerdown', p, ctrl, PointerEvent); fire('mousedown', p, ctrl); fire('mouseup', p, ctrl); };
@@ -80,7 +80,8 @@ try {
   await cmd('in'); await until(() => $('fit').textContent === '120%', 'text zoom'); await cmd('fit');
 
   // The same again with genuine system events, as a hand on the mouse would make them.
-  const mouse = (kind, p, ctrl) => inv('t_mouse', { kind, x: p.x, y: p.y, ctrl: !!ctrl });
+  const windows = /Windows/.test(navigator.userAgent);
+  const mouse = (kind, p, ctrl) => windows ? inv('t_http', { path: `/mouse/${kind}/${Math.round(p.x)}/${Math.round(p.y)}/${ctrl ? 1 : 0}` }) : inv('t_mouse', { kind, x: p.x, y: p.y, ctrl: !!ctrl });
   // A Mac gives hovers and first clicks only to the active window, so be that for a moment.
   await log('      window active before: ' + document.hasFocus());
   await inv('t_focus'); await check('test window is active', await until(() => document.hasFocus(), 'focus'));
@@ -91,7 +92,9 @@ try {
   await mouse('move', p, true); await mouse('down', p, true); await mouse('up', p, true); await check('real Ctrl-click pins it, with no right-click menu', await until(() => pops.length === 1 && pops[0].pinned, 'real Ctrl-click'));
   [...pops].forEach(close); await mouse('move', { x: 8, y: 300 }, false); real = false;
 
-  await inv('t_key', { key: 't' }); await until(() => papers.length === 2 && paper.editing, 'Cmd-T from the menu'); document.querySelectorAll('.start button')[1].click();
+  if (windows) { real = true; await inv('t_http', { path: '/key/t' }); } else await inv('t_key', { key: 't' });
+  await check('keyboard shortcut opens a tab', await until(() => papers.length === 2 && paper.editing, 'new-tab shortcut')); real = false;
+  { const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); $('view').dispatchEvent(e); await check('right-click cannot reload the app', e.defaultPrevented); } document.querySelectorAll('.start button')[1].click();
   await until(() => paper.sample && pages[0].drawn && paper.terms.size > 30, 'sample PDF'); await until(() => surfaces.get(pages[0].layer).occ.length > 20);
   await check('PDF replaces the empty tab', papers.length === 2);
   await check('PDFs read in the background, not on the page', !!paper.doc._transport && !window.pdfjsWorker);
@@ -113,7 +116,7 @@ try {
   await cmd('close'); await until(() => papers.length === 2); await wait(60); await check('closing a tab is a change', (await state()).edited);
   await cmd('reopen'); await until(() => papers.length === 3 && paper.text.includes('Added later') && paper.terms.size > 3, 'closed tab brought back');
   await answer('confirm', ''); await cmd('session'); await wait(200); await check('asks before losing work, Cancel keeps it', papers.length === 3);
-  await inv('t_terminate'); await wait(300); await check('quitting from the Dock asks too', papers.length === 3);
+  if (!windows) { await inv('t_terminate'); await wait(300); await check('quitting from the Dock asks too', papers.length === 3); }
   await answer('confirm', 'save'); await cmd('session'); await until(() => papers.length === 1 && paper.editing, 'saved, then new');
   await inv('t_write', { name: 'broken.fractal', bytes: [1, 2, 3] }); await cmd('open', dir + '/broken.fractal'); await until(() => /not a Fractal session/.test($('status').textContent), 'damaged session explained');
   const newer = raw.slice(), where_ = new TextDecoder('latin1').decode(raw.subarray(0, 60)).indexOf('"version":1'); newer[where_ + 10] = 57;

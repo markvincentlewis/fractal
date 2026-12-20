@@ -32,7 +32,7 @@ function unpack(b) {
   return head;
 }
 
-let nextId = 0;
+let nextId = 0, order = () => {};
 window.fractal = {
   ask(prompt, onText) {
     const id = ++nextId, channel = new Channel();
@@ -66,8 +66,18 @@ window.fractal = {
   dirty: yes => invoke('dirty', { yes }),
   quit: () => invoke('quit'),
   ready: () => invoke('ready'),
-  onCommand: f => listen('command', e => f(e.payload[0], e.payload[1]))
+  onCommand: f => { order = f; return listen('command', e => f(e.payload[0], e.payload[1])); }
 };
+// The engine's right-click menu offers Reload, which would lose unsaved work. Keep it for text only.
+addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea') && !String(getSelection())) e.preventDefault(); });
+if (/Windows/.test(navigator.userAgent)) {
+  document.documentElement.dataset.system = 'windows';
+  const KEYS = { t: 'tab', n: 'session', o: 'choose', s: 'save', w: 'close', ',': 'settings', '=': 'in', '+': 'in', '-': 'out', 0: 'fit', T: 'reopen', S: 'save-as', q: 'quit' };
+  addEventListener('keydown', e => {
+    const name = e.ctrlKey && !e.altKey && KEYS[e.shiftKey && e.key.length === 1 ? e.key.toUpperCase() : e.key.toLowerCase()];
+    if (name && !e.repeat) { e.preventDefault(); order(name); }
+  });
+}
 // Files dropped on the window arrive from the system as paths, not as web-page drops.
 const glow = on => document.getElementById('view').classList.toggle('drop', on);
 listen('tauri://drag-enter', e => glow((e.payload.paths || []).length > 0));

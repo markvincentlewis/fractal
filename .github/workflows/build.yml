@@ -1,0 +1,73 @@
+# Tests and packages Fractal for each kind of computer. A version tag such as v1.2.0 also releases it.
+name: Build
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest, file: Fractal-Windows-setup.exe }
+          - { name: Mac (Apple chips), os: macos-latest, file: Fractal-Mac-Apple-chips.dmg }
+          - { name: Mac (Intel), os: macos-15-intel, file: Fractal-Mac-Intel.dmg }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the test version
+        run: cargo build --locked --manifest-path src-tauri/Cargo.toml --profile selftest --features selftest,tauri/custom-protocol
+      - name: Test every feature
+        run: |
+          T="$RUNNER_TEMP/fractal"; [ "$RUNNER_OS" = Windows ] && T=$(cygpath -m "$T")
+          test/run.sh "$T" node test/data/first-fractal.fractal
+      - name: Keep the test pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: 'pictures ${{ matrix.name }}', path: '${{ runner.temp }}/fractal/*-*.*', if-no-files-found: ignore }
+      - name: Package for Windows
+        if: runner.os == 'Windows'
+        run: |
+          npx --yes @tauri-apps/cli@2.13.1 build --bundles nsis
+          cp src-tauri/target/release/bundle/nsis/*-setup.exe ${{ matrix.file }}
+      - name: Package for Mac
+        if: runner.os == 'macOS'
+        run: |
+          ./build-mac.sh
+          mkdir image && ditto Fractal.app image/Fractal.app && ln -s /Applications image/Applications
+          hdiutil create -volname Fractal -srcfolder image -format UDZO ${{ matrix.file }}
+      - name: Install it and open a session
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            powershell -Command "Start-Process -Wait -FilePath .\\${{ matrix.file }} -ArgumentList '/S'"
+            ls -l "$LOCALAPPDATA/Fractal"; test/installed.sh "$LOCALAPPDATA/Fractal/fractal.exe"
+          else
+            hdiutil attach -nobrowse -mountpoint /tmp/fractal-image ${{ matrix.file }}; ditto /tmp/fractal-image/Fractal.app /Applications/Fractal.app
+            codesign --verify --strict /Applications/Fractal.app; test/installed.sh /Applications/Fractal.app
+          fi
+          ls -l ${{ matrix.file }}
+      - uses: actions/upload-artifact@v7
+        with: { name: '${{ matrix.file }}', path: '${{ matrix.file }}', if-no-files-found: error }
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { pattern: 'Fractal-*', path: files, merge-multiple: true }
+      - name: Release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd files && sha256sum * > checksums.txt && cat checksums.txt && cd ..
+          gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "Fractal ${GITHUB_REF_NAME#v}" --notes-file RELEASE.md

@@ -11,6 +11,7 @@ button:disabled{color:var(--soft);opacity:.6}
 :focus-visible{outline:2px solid #e0a100;outline-offset:1px}
 #view:focus-visible{outline:none}
 header{display:flex;align-items:center;gap:4px;height:42px;padding:0 10px 0 84px;-webkit-user-select:none;user-select:none;cursor:default;flex:none}
+[data-system=windows] header{padding-left:10px}
 #tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
 .tab{display:flex;flex:0 1 200px;min-width:84px;border-radius:6px;color:var(--soft)}
 .tab button:hover{background:none!important}

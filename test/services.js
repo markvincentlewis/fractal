@@ -1,9 +1,32 @@
 // Stand-in model services for the tests.
 const http = require('http');
+
+// Windows only: genuine mouse and keyboard input, and pictures, through the engine's debugging door.
+let door, calls = 0;
+async function call(method, params) {
+  if (!door) {
+    const page = (await (await fetch('http://127.0.0.1:9377/json')).json()).find(t => t.type === 'page');
+    door = new WebSocket(page.webSocketDebuggerUrl);
+    await new Promise((ok, no) => { door.onopen = ok; door.onerror = () => no(new Error('no debugging door')); });
+  }
+  const id = ++calls;
+  return new Promise((ok, no) => {
+    const heard = m => { const d = JSON.parse(m.data); if (d.id !== id) return; door.removeEventListener('message', heard); d.error ? no(new Error(d.error.message)) : ok(d.result); };
+    door.addEventListener('message', heard); door.send(JSON.stringify({ id, method, params }));
+  });
+}
+async function steer([what, kind, x, y, ctrl]) {
+  if (what === 'key') for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, modifiers: 2, key: kind, code: 'Key' + kind.toUpperCase(), windowsVirtualKeyCode: kind.toUpperCase().charCodeAt(0) });
+  else await call('Input.dispatchMouseEvent', { type: { down: 'mousePressed', up: 'mouseReleased', move: 'mouseMoved' }[kind], x: +x, y: +y, modifiers: ctrl === '1' ? 2 : 0, button: kind === 'move' ? 'none' : 'left', clickCount: kind === 'move' ? 0 : 1 });
+}
+async function picture(name) { const { data } = await call('Page.captureScreenshot', { format: 'png' }); require('fs').writeFileSync(require('path').join(process.env.SHOTS || '.', name + '.png'), Buffer.from(data, 'base64')); }
+
 let mode = 'ok'; const seen = []; let open = 0;
 const server = http.createServer((q, r) => {
   let body = ''; q.on('data', d => body += d); q.on('end', async () => {
     if (q.url.startsWith('/mode/')) { mode = q.url.slice(6); return r.end('ok'); }
+    if (/^\/(mouse|key)\//.test(q.url)) return steer(q.url.slice(1).split('/')).then(() => r.end('ok'), e => { console.error('steering failed: ' + e.message); r.statusCode = 500; r.end(e.message); });
+    if (/^\/shot\//.test(q.url)) return picture(q.url.slice(6)).then(() => r.end('ok'), e => { console.error('picture failed: ' + e.message); r.end(''); });
     if (q.url === '/last') return r.end(JSON.stringify(seen.at(-1)));
     if (q.url === '/open') return r.end(String(open));
     seen.push({ url: q.url, headers: q.headers, body });

@@ -1,5 +1,5 @@
 {
-  "productName": "Fractal", "version": "1.1.0", "identifier": "app.fractal.reader",
+  "productName": "Fractal", "version": "1.2.0", "identifier": "app.fractal.reader",
   "build": { "frontendDist": "../ui" },
   "app": {
     "withGlobalTauri": true, "windows": [],
@@ -9,7 +9,8 @@
     }
   },
   "bundle": {
-    "active": true, "targets": ["app", "dmg", "nsis"], "icon": ["icons/icon.png", "icons/icon.icns", "icons/icon.ico"], "category": "Education",
+    "active": true, "targets": ["app", "dmg", "nsis"], "icon": ["icons/icon.png", "icons/icon.icns", "icons/icon.ico"], "category": "Education", "resources": { "../THIRD-PARTY.txt": "THIRD-PARTY.txt" },
+    "windows": { "webviewInstallMode": { "type": "downloadBootstrapper" }, "nsis": { "installMode": "currentUser" } },
     "macOS": { "minimumSystemVersion": "14.5", "signingIdentity": "-" },
     "fileAssociations": [
       { "ext": ["fractal"], "name": "Fractal session", "role": "Editor", "exportedType": { "identifier": "app.fractal.session", "conformsTo": ["public.data"] } },

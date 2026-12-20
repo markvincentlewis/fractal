@@ -3,3 +3,4 @@ Fractal.app/
 src-tauri/target/
 src-tauri/gen/
 *.fractal
+!test/data/*.fractal

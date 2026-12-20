@@ -1,4 +1,4 @@
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![cfg_attr(not(any(debug_assertions, feature = "selftest")), windows_subsystem = "windows")]
 mod providers;
 #[cfg(feature = "selftest")]
 mod selftest;
@@ -295,7 +295,11 @@ fn fill_recent(handle: &AppHandle) {
     if list.is_empty() { if let Ok(i) = MenuItem::new(handle, "No sessions yet", false, None::<&str>) { let _ = menu.append(&i); } }
 }
 fn build_menu(h: &AppHandle) -> tauri::Result<Menu<Wry>> {
+    #[cfg(target_os = "macos")]
     let item = |label: &str, key: &str, id: &str| MenuItem::with_id(h, id, label, true, Some(key));
+    // On Windows the page has the keyboard, so the menu only shows the keys and bridge.js acts on them.
+    #[cfg(not(target_os = "macos"))]
+    let item = |label: &str, key: &str, id: &str| MenuItem::with_id(h, id, format!("{label}\t{}", key.replace("CmdOrCtrl", "Ctrl")), true, None::<&str>);
     let line = || PredefinedMenuItem::separator(h);
     let recent = Submenu::new(h, "Open Recent", true)?;
     *h.state::<App>().recent.lock().unwrap() = Some(recent.clone());
@@ -342,7 +346,7 @@ fn main() {
                 "menu-quit" => if may_quit(h) { h.exit(0); },
                 id => if let Some(p) = id.strip_prefix("recent:") { tell(h, "open", json!(p)); } else { tell(h, id, Value::Null); },
             });
-            let w = WebviewWindowBuilder::new(h, "main", WebviewUrl::default()).title("Fractal").inner_size(1120.0, 860.0).min_inner_size(520.0, 400.0)
+            let w = WebviewWindowBuilder::new(h, "main", WebviewUrl::default()).title("Fractal").inner_size(1120.0, 860.0).min_inner_size(520.0, 400.0).browser_accelerator_keys(false)
                 .on_navigation(|u| matches!(u.scheme(), "tauri" | "blob") || u.host_str() == Some("tauri.localhost"));
             #[cfg(target_os = "macos")]
             let w = w.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true).traffic_light_position(tauri::LogicalPosition::new(14.0, 21.0));

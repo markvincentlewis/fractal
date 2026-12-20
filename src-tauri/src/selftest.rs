@@ -13,6 +13,9 @@ pub mod keychain {
 }
 pub fn prepare(w: WebviewWindowBuilder<'_, Wry, AppHandle>) -> WebviewWindowBuilder<'_, Wry, AppHandle> {
     let script = fs::read_to_string(std::env::var("FRACTAL_TEST").expect("FRACTAL_TEST")).unwrap();
+    // On Windows the tests steer the mouse through the engine's own debugging door.
+    #[cfg(windows)]
+    let w = w.additional_browser_args("--remote-debugging-port=9377 --remote-allow-origins=*");
     w.incognito(true).focused(false).background_throttling(tauri::utils::config::BackgroundThrottlingPolicy::Disabled).initialization_script(format!("addEventListener('load', () => {{ {script} }});"))
 }
 fn dir() -> PathBuf { std::env::var("FRACTAL_DATA").unwrap().into() }
