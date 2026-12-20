@@ -1,0 +1,19 @@
+{
+  "productName": "Fractal", "version": "1.1.0", "identifier": "app.fractal.reader",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "withGlobalTauri": true, "windows": [],
+    "security": {
+      "csp": "default-src 'none'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost; base-uri 'none'; form-action 'none'",
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
+  },
+  "bundle": {
+    "active": true, "targets": ["app", "dmg", "nsis"], "icon": ["icons/icon.png", "icons/icon.icns", "icons/icon.ico"], "category": "Education",
+    "macOS": { "minimumSystemVersion": "14.5", "signingIdentity": "-" },
+    "fileAssociations": [
+      { "ext": ["fractal"], "name": "Fractal session", "role": "Editor", "exportedType": { "identifier": "app.fractal.session", "conformsTo": ["public.data"] } },
+      { "ext": ["pdf"], "name": "PDF", "role": "Viewer", "rank": "Alternate" }
+    ]
+  }
+}

@@ -1,0 +1,38 @@
+[package]
+name = "fractal"
+version = "1.1.0"
+edition = "2021"
+
+[features]
+# Only for test/run.sh: stand-in services, no Keychain. Never part of the real app.
+selftest = ["dep:block2"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[dependencies]
+futures-util = "0.3.34"
+keyring = "4.2.0"
+reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "http2", "stream", "system-proxy"] }
+rfd = { version = "0.18.0", default-features = false }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tauri = { version = "2.13.1", default-features = false, features = ["wry", "compression", "common-controls-v6", "dynamic-acl"] }
+tokio = { version = "1.54.2", features = ["sync", "macros", "time"] }
+
+[build-dependencies]
+tauri-build = "2.8.1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+block2 = { version = "0.6", optional = true }
+
+[profile.selftest]
+inherits = "release"
+lto = false
+codegen-units = 16
+opt-level = 1

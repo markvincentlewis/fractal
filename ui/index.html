@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fractal</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header data-tauri-drag-region>
+  <div id="tabs" data-tauri-drag-region role="tablist" aria-label="Open tabs"></div>
+  <button id="new" class="icon" aria-label="New tab" title="New tab">+</button>
+  <button id="run" disabled>Define terms</button>
+</header>
+<div id="bar"><i></i></div>
+<main id="view" tabindex="0" aria-label="Document"></main>
+<footer>
+  <span id="status" role="status"></span>
+  <span id="where"></span>
+  <button id="edit" hidden>Edit</button>
+  <span class="zoom"><button id="out" aria-label="Zoom out">&minus;</button><button id="fit" title="Fit to window">100%</button><button id="in" aria-label="Zoom in">+</button></span>
+  <button id="model" title="Settings">Choose a model</button>
+</footer>
+<dialog id="set" aria-label="Settings">
+  <form>
+    <label>Model from<select id="prov"></select></label>
+    <label id="urlrow">Address<input id="url" type="text" spellcheck="false" autocomplete="off"></label>
+    <label id="keyrow">API key<input id="key" type="password" autocomplete="off"></label>
+    <label>Model<select id="pick" hidden></select><input id="typed" type="text" spellcheck="false" autocomplete="off"></label>
+    <p id="setnote" role="status"></p>
+    <div><button type="button" id="forget">Forget key</button><button type="button" id="cancel">Cancel</button><button id="keep">Save</button></div>
+  </form>
+</dialog>
+<script src="pdf.min.js"></script>
+<script src="sample.js"></script>
+<script src="bridge.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
