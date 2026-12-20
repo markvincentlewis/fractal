@@ -99,7 +99,7 @@ try {
   if (windows) { real = true; await inv('t_http', { path: '/key/t' }); } else await inv('t_key', { key: 't' });
   await check('keyboard shortcut opens a tab', await until(() => papers.length === 2 && paper.editing, 'new-tab shortcut')); real = false;
   { const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); $('view').dispatchEvent(e); await check('right-click cannot reload the app', e.defaultPrevented); } document.querySelectorAll('.start button')[1].click();
-  await until(() => paper.sample && pages[0].drawn && paper.terms.size > 30, 'sample PDF'); await until(() => surfaces.get(pages[0].layer).occ.length > 20);
+  await until(() => paper.sample && pages[0].drawn && paper.terms.size > 30, 'sample PDF'); await check('a fitted page needs no sideways scrolling', view.scrollWidth <= view.clientWidth, [view.scrollWidth, view.clientWidth]); await until(() => surfaces.get(pages[0].layer).occ.length > 20);
   await check('PDF replaces the empty tab', papers.length === 2);
   await check('PDFs read in the background, not on the page', !!paper.doc._transport && !window.pdfjsWorker);
   p = spot('.textLayer', 'R-loop'); press(p, true); await until(() => pops.length === 1 && document.querySelector('.bold'), 'PDF popup with bolded word'); await shot('5-pdf'); [...pops].forEach(close);
