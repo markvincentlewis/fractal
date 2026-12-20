@@ -6,6 +6,8 @@ Open a PDF or paste in some text, press **Define terms**, then hold Ctrl and poi
 
 Popups can also elaborate on a term step by step, give an example, or draw a diagram. Tabs, text and definitions can be saved together in one session file (`.fractal`).
 
+The idea behind this application is to utilize the power of LLMs for human conceptualization, and keep focus on primary sources. I found that asking LLMs to summarize concepts removed too much of the human element in learning- the idea here is that you hold control when you need help with a term, and then release control to read the file as normal, so that the help is only there when you want it. 
+
 ## Download
 
 | For | File | Size |
@@ -14,21 +16,23 @@ Popups can also elaborate on a term step by step, give an example, or draw a dia
 | Macs with Apple chips (M1 and later) | [Fractal-Mac-Apple-chips.dmg](https://github.com/markvincentlewis/fractal/releases/latest/download/Fractal-Mac-Apple-chips.dmg) | 3 MB |
 | Macs with Intel chips | [Fractal-Mac-Intel.dmg](https://github.com/markvincentlewis/fractal/releases/latest/download/Fractal-Mac-Intel.dmg) | 3 MB |
 
-Fractal is not yet signed with a paid developer certificate, so your computer will warn you the first time.
-
 On a Mac, drag Fractal into Applications and open it. When the warning appears, go to System Settings, Privacy & Security, scroll down and choose **Open Anyway**. Fractal needs macOS 14.5 or later.
 
 On Windows, if SmartScreen steps in, choose **More info**, then **Run anyway**.
 
-## Use it inside Claude
+These independent applications will require an LLM model to function. You can connect to Anthropic, ChatGBT, or Google with API Keys. You can also use local LLMs. If you have a simple monthly subscription you might want to consider importing straight into your LLM interface, so that you don't have to pay for API access. 
 
-[claude/fractal.html](claude/fractal.html) is the whole reader as a single page for [Claude](https://claude.ai). It runs on your own Claude account, so it needs no API key.
+## Use it inside an interface (avoid API fees)
+
+I built a Claude page which works well with the $20 subscription. [claude/fractal.html](claude/fractal.html) is the whole reader as a single page for [Claude](https://claude.ai). 
 
 To add it, download that file, give it to Claude and ask:
 
 > Make this file into an artifact exactly as it is, without rewriting it. Let the page use the `sample` capability, to ask Claude for definitions, and the `downloads` capability, to save sessions.
 
 The page saves sessions as `.fractal.json`. The app opens those, and the page opens the app's `.fractal` files.
+
+If you post this file into any LLM interface, like ChatGBT, it should be able to generate its own page based off this formulation. If you have an existing subscription to a service this would be choice of use. 
 
 ## Models
 
